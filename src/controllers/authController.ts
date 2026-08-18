@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { eq } from "drizzle-orm";
 import { db } from "../config/db";
 import { usersTable } from "../models/schema";
+import { HttpError } from "../utils/httpError";
 
 const jwtSecret = process.env.JWT_SECRET;
 
@@ -22,11 +23,10 @@ export const register = async (req: Request, res: Response) => {
     typeof password !== "string" ||
     password.length < 6
   ) {
-    return res.status(400).json({
-      status: "error",
-      message:
-        "Nama minimal 3 karakter, email wajib diisi, dan password minimal 6 karakter.",
-    });
+    throw new HttpError(
+      400,
+      "Nama minimal 3 karakter, email wajib diisi, dan password minimal 6 karakter.",
+    );
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -53,16 +53,10 @@ export const register = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     if (error?.code === "23505") {
-      return res.status(409).json({
-        status: "error",
-        message: "Email sudah terdaftar",
-      });
+      throw new HttpError(409, "Email sudah terdaftar");
     }
 
-    return res.status(500).json({
-      status: "error",
-      message: "Terjadi kesalahan pada server",
-    });
+    throw error;
   }
 };
 
@@ -74,10 +68,7 @@ export const login = async (req: Request, res: Response) => {
     !email.trim() ||
     typeof password !== "string"
   ) {
-    return res.status(400).json({
-      status: "error",
-      message: "Email dan password wajib diisi",
-    });
+    throw new HttpError(400, "Email dan password wajib diisi");
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -89,19 +80,13 @@ export const login = async (req: Request, res: Response) => {
   const user = users[0];
 
   if (!user) {
-    return res.status(401).json({
-      status: "error",
-      message: "Email atau password salah",
-    });
+    throw new HttpError(401, "Email atau password salah");
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
-    return res.status(401).json({
-      status: "error",
-      message: "Email atau password salah",
-    });
+    throw new HttpError(401, "Email atau password salah");
   }
 
   const token = jwt.sign({ userId: user.id, email: user.email }, jwtSecret, {

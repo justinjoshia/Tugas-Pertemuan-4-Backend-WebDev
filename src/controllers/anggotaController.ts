@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { db } from "../config/db";
 import { anggotaTable } from "../models/schema";
 import { eq } from "drizzle-orm";
+import { HttpError } from "../utils/httpError";
 
 export const getAnggota = async (_req: Request, res: Response) => {
   const anggota = await db.select().from(anggotaTable);
@@ -17,10 +18,7 @@ export const getAnggotaById = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
 
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({
-      status: "error",
-      message: "ID anggota tidak valid",
-    });
+    throw new HttpError(400, "ID anggota tidak valid");
   }
 
   const [anggota] = await db
@@ -29,10 +27,7 @@ export const getAnggotaById = async (req: Request, res: Response) => {
     .where(eq(anggotaTable.id, id));
 
   if (!anggota) {
-    return res.status(404).json({
-      status: "error",
-      message: "Anggota tidak ditemukan",
-    });
+    throw new HttpError(404, "Anggota tidak ditemukan");
   }
 
   res.status(200).json({
@@ -46,10 +41,7 @@ export const createAnggota = async (req: Request, res: Response) => {
   const { nama, alamat, telepon } = req.body;
 
   if (typeof nama !== "string" || nama.trim().length < 3) {
-    return res.status(400).json({
-      status: "error",
-      message: "Nama anggota minimal 3 karakter",
-    });
+    throw new HttpError(400, "Nama anggota minimal 3 karakter");
   }
 
   const [createdAnggota] = await db
@@ -73,17 +65,11 @@ export const updateAnggota = async (req: Request, res: Response) => {
   const { nama, alamat, telepon } = req.body;
 
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({
-      status: "error",
-      message: "ID anggota tidak valid",
-    });
+    throw new HttpError(400, "ID anggota tidak valid");
   }
 
   if (typeof nama !== "string" || nama.trim().length < 3) {
-    return res.status(400).json({
-      status: "error",
-      message: "Nama anggota minimal 3 karakter",
-    });
+    throw new HttpError(400, "Nama anggota minimal 3 karakter");
   }
 
   const [existingAnggota] = await db
@@ -92,10 +78,7 @@ export const updateAnggota = async (req: Request, res: Response) => {
     .where(eq(anggotaTable.id, id));
 
   if (!existingAnggota) {
-    return res.status(404).json({
-      status: "error",
-      message: "Anggota tidak ditemukan",
-    });
+    throw new HttpError(404, "Anggota tidak ditemukan");
   }
 
   const [updatedAnggota] = await db
@@ -121,10 +104,7 @@ export const deleteAnggota = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
 
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({
-      status: "error",
-      message: "ID anggota tidak valid",
-    });
+    throw new HttpError(400, "ID anggota tidak valid");
   }
 
   const [existingAnggota] = await db
@@ -133,10 +113,7 @@ export const deleteAnggota = async (req: Request, res: Response) => {
     .where(eq(anggotaTable.id, id));
 
   if (!existingAnggota) {
-    return res.status(404).json({
-      status: "error",
-      message: "Anggota tidak ditemukan",
-    });
+    throw new HttpError(404, "Anggota tidak ditemukan");
   }
 
   await db.delete(anggotaTable).where(eq(anggotaTable.id, id));

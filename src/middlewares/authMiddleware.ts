@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { HttpError } from "../utils/httpError";
 
 const jwtSecret = process.env.JWT_SECRET;
 
@@ -20,29 +21,22 @@ interface AuthRequest extends Request {
 
 export const verifyToken = (
   req: AuthRequest,
-  res: Response,
+  _res: Response,
   next: NextFunction,
 ) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({
-      status: "error",
-      message: "Token tidak ditemukan",
-    });
+    return next(new HttpError(401, "Token tidak ditemukan"));
   }
 
   const token = authHeader.split(" ")[1];
 
-  jwt.verify(token, jwtSecret, (err, decoded) => {
-    if (err) {
-      return res.status(403).json({
-        status: "error",
-        message: "Token tidak valid",
-      });
-    }
-
+  try {
+    const decoded = jwt.verify(token, jwtSecret);
     req.user = decoded as TokenPayload;
     next();
-  });
+  } catch (error) {
+    next(error);
+  }
 };
